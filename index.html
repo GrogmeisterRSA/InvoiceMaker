@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invoice maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#e8ebe6; --bar:#fdfdfb; --ink:#1f2a30; --muted:#66727a; --line:#d5dad4; --accent:#1d6b5e; --accent-ink:#fff;
+  --paper:#fdfdfb; --paper-ink:#1f2a30; --paper-muted:#66727a; --paper-line:#d5dad4;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --page:#14191c; --bar:#1c2327; --ink:#e7ece9; --muted:#97a3a9; --line:#2f3a40; --accent:#4fb3a0; --accent-ink:#0d1a17; color-scheme:dark; }
+}
+:root[data-theme="dark"]{ --page:#14191c; --bar:#1c2327; --ink:#e7ece9; --muted:#97a3a9; --line:#2f3a40; --accent:#4fb3a0; --accent-ink:#0d1a17; color-scheme:dark; }
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:10}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;align-items:center;padding:.75rem 1.25rem}
+.bar h2{font:600 1.15rem "Newsreader",Georgia,serif;margin:0 auto 0 0}
+.bar label{display:flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.85rem}
+.bar select,.bar input[type=number]{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:.3rem .5rem}
+.bar input[type=number]{width:4.2rem}
+button{font:inherit;font-weight:500;border-radius:6px;padding:.45rem .9rem;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{max-width:820px;margin:1rem auto 0;padding:0 1.25rem;color:var(--muted);font-size:.85rem}
+.sheet{max-width:820px;margin:1rem auto 3rem;background:var(--paper);color:var(--paper-ink);padding:clamp(1.25rem,5vw,3.25rem);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 12px 32px rgba(0,0,0,.1)}
+.sheet input,.sheet textarea{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed transparent;width:100%;padding:.2rem 0;resize:none;border-radius:0}
+.sheet input:hover,.sheet textarea:hover{border-bottom-color:var(--paper-line)}
+.sheet input:focus,.sheet textarea:focus{border-bottom:1px solid var(--accent);outline:none}
+.sheet ::placeholder{color:#9aa5ab}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1.5rem;align-items:flex-start}
+.head h1{font:600 clamp(2.2rem,6vw,3.2rem)/1 "Newsreader",Georgia,serif;margin:0;letter-spacing:-.01em;color:var(--accent)}
+.meta{display:grid;grid-template-columns:auto 11rem;gap:.15rem .75rem;align-items:center;font-size:.9rem}
+.meta span{color:var(--paper-muted)}
+.parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1.5rem 2.5rem;margin:2.25rem 0}
+.parties h3{font-size:.85rem;font-weight:600;color:var(--paper-muted);margin:0 0 .35rem}
+.parties .name{font-weight:600;font-size:1.05rem}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:30rem}
+th{font-size:.85rem;font-weight:600;color:var(--paper-muted);text-align:left;padding:.5rem .4rem;border-bottom:2px solid var(--paper-ink)}
+td{padding:.35rem .4rem;border-bottom:1px solid var(--paper-line);vertical-align:middle}
+.num{text-align:right}
+td.num input{text-align:right}
+td.total{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+col.q{width:5rem}col.p{width:8rem}col.t{width:8.5rem}col.x{width:2rem}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.rm{border:0;padding:.1rem .4rem;color:var(--paper-muted);font-size:1.2rem;line-height:1}
+.add{margin-top:.75rem;border-style:dashed;color:var(--accent);border-color:var(--accent)}
+.totals{margin:1.75rem 0 0 auto;width:min(100%,19rem);font-variant-numeric:tabular-nums}
+.totals div{display:flex;justify-content:space-between;padding:.3rem 0}
+.totals .grand{border-top:2px solid var(--paper-ink);margin-top:.35rem;padding-top:.6rem;font:600 1.35rem "Newsreader",Georgia,serif;color:var(--accent)}
+.notes{margin-top:2.25rem}
+.notes h3{font-size:.85rem;font-weight:600;color:var(--paper-muted);margin:0 0 .35rem}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff}body::before{display:none}
+  .bar,.hint,.rm,.add{display:none}
+  .sheet{box-shadow:none;margin:0;max-width:none;padding:0;border-radius:0}
+  .sheet input:hover,.sheet textarea:hover{border-bottom-color:transparent}
+  .scroll{overflow:visible}table{min-width:0}
+  .sheet ::placeholder{color:transparent}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h2>Invoice maker</h2>
+  <label>Currency
+    <select id="cur">
+      <option value="ZAR">ZAR (R)</option><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="GBP">GBP (£)</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="vatOn" checked> Add VAT</label>
+  <label>Rate <input type="number" id="vatRate" value="15" min="0" max="100" step="0.5">%</label>
+  <button id="clear" type="button">Start new invoice</button>
+  <button id="print" type="button" class="primary">Print or save as PDF</button>
+</div>
+<p class="hint">Click any text on the invoice to edit it. Your business details are remembered in this browser. To make a PDF, choose “Save as PDF” in the print window.</p>
+
+<article class="sheet">
+  <div class="head">
+    <h1>Invoice</h1>
+    <div class="meta">
+      <span>Invoice no.</span><input id="no" value="INV-0001" aria-label="Invoice number">
+      <span>Date</span><input id="date" type="date" aria-label="Invoice date">
+      <span>Due date</span><input id="due" type="date" aria-label="Due date">
+    </div>
+  </div>
+
+  <div class="parties">
+    <div>
+      <h3>From</h3>
+      <input class="name" data-keep="bizName" placeholder="Your business name" aria-label="Your business name">
+      <textarea data-keep="bizAddr" rows="3" placeholder="Address" aria-label="Your address"></textarea>
+      <input data-keep="bizContact" placeholder="Email or phone" aria-label="Your contact details">
+      <input data-keep="bizVat" placeholder="VAT number (if registered)" aria-label="Your VAT number">
+    </div>
+    <div>
+      <h3>Bill to</h3>
+      <input class="name" id="cliName" placeholder="Client name" aria-label="Client name">
+      <textarea id="cliAddr" rows="3" placeholder="Client address" aria-label="Client address"></textarea>
+      <input id="cliContact" placeholder="Client email" aria-label="Client email">
+    </div>
+  </div>
+
+  <div class="scroll">
+    <table>
+      <colgroup><col><col class="q"><col class="p"><col class="t"><col class="x"></colgroup>
+      <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Amount</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <button id="add" type="button" class="add">Add line</button>
+
+  <div class="totals">
+    <div><span>Subtotal</span><span id="sub"></span></div>
+    <div id="vatRow"><span id="vatLabel"></span><span id="vat"></span></div>
+    <div class="grand"><span>Total due</span><span id="tot"></span></div>
+  </div>
+
+  <div class="notes">
+    <h3>Payment details and notes</h3>
+    <textarea data-keep="notes" id="notes" rows="4" placeholder="Bank name, account number, branch code, payment reference, thank-you note…" aria-label="Payment details and notes"></textarea>
+  </div>
+</article>
+
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var rowsEl=$("#rows"), store={};
+  function load(){ try{ store=JSON.parse(localStorage.getItem("invoiceMaker")||"{}"); }catch(e){ store={}; } }
+  function save(){ try{ localStorage.setItem("invoiceMaker",JSON.stringify(store)); }catch(e){} }
+  function iso(d){ return d.toISOString().slice(0,10); }
+  function fmt(n){
+    var c=$("#cur").value;
+    try{ return new Intl.NumberFormat("en-ZA",{style:"currency",currency:c}).format(n); }
+    catch(e){ return c+" "+n.toFixed(2); }
+  }
+  function addRow(d){
+    d=d||{desc:"",qty:1,price:""};
+    var tr=document.createElement("tr");
+    tr.innerHTML='<td><input class="d" placeholder="What you are charging for" aria-label="Description"></td>'+
+      '<td class="num"><input class="q" type="number" min="0" step="any" aria-label="Quantity"></td>'+
+      '<td class="num"><input class="p" type="number" min="0" step="any" placeholder="0.00" aria-label="Unit price"></td>'+
+      '<td class="total"></td>'+
+      '<td><button type="button" class="rm" aria-label="Remove line">×</button></td>';
+    tr.querySelector(".d").value=d.desc;
+    tr.querySelector(".q").value=d.qty;
+    tr.querySelector(".p").value=d.price;
+    tr.querySelector(".rm").onclick=function(){ tr.remove(); if(!rowsEl.children.length) addRow(); calc(); };
+    rowsEl.appendChild(tr);
+  }
+  function calc(){
+    var sub=0;
+    Array.prototype.forEach.call(rowsEl.children,function(tr){
+      var q=parseFloat(tr.querySelector(".q").value)||0, p=parseFloat(tr.querySelector(".p").value)||0, t=q*p;
+      tr.querySelector(".total").textContent=fmt(t); sub+=t;
+    });
+    var on=$("#vatOn").checked, rate=parseFloat($("#vatRate").value)||0, vat=on?sub*rate/100:0;
+    $("#sub").textContent=fmt(sub);
+    $("#vatRow").style.display=on?"":"none";
+    $("#vatLabel").textContent="VAT ("+rate+"%)";
+    $("#vat").textContent=fmt(vat);
+    $("#tot").textContent=fmt(sub+vat);
+    $("#vatRate").disabled=!on;
+  }
+  function grow(el){ el.style.height="auto"; el.style.height=el.scrollHeight+"px"; }
+  document.addEventListener("input",function(e){
+    var t=e.target;
+    if(t.dataset&&t.dataset.keep){ store[t.dataset.keep]=t.value; save(); }
+    if(t.tagName==="TEXTAREA") grow(t);
+    calc();
+  });
+  $("#cur").addEventListener("change",function(){ store.cur=this.value; save(); calc(); });
+  $("#vatOn").addEventListener("change",function(){ store.vatOn=this.checked; save(); calc(); });
+  $("#vatRate").addEventListener("change",function(){ store.vatRate=this.value; save(); });
+  $("#add").onclick=function(){ addRow(); rowsEl.lastChild.querySelector(".d").focus(); };
+  $("#print").onclick=function(){ window.print(); };
+  function fresh(){
+    var today=new Date(), due=new Date(today.getTime()+30*864e5);
+    $("#date").value=iso(today); $("#due").value=iso(due);
+    ["#cliName","#cliAddr","#cliContact"].forEach(function(s){ $(s).value=""; });
+    rowsEl.innerHTML=""; addRow(); calc();
+  }
+  $("#clear").onclick=function(){
+    var m=/^(.*?)(\d+)$/.exec($("#no").value);
+    if(m){ var n=String(parseInt(m[2],10)+1); while(n.length<m[2].length) n="0"+n; $("#no").value=m[1]+n; }
+    store.no=$("#no").value; save(); fresh();
+  };
+  $("#no").addEventListener("input",function(){ store.no=this.value; save(); });
+  load();
+  document.querySelectorAll("[data-keep]").forEach(function(el){ if(store[el.dataset.keep]!=null) el.value=store[el.dataset.keep]; });
+  if(store.cur) $("#cur").value=store.cur;
+  if(store.vatOn===false) $("#vatOn").checked=false;
+  if(store.vatRate) $("#vatRate").value=store.vatRate;
+  if(store.no) $("#no").value=store.no;
+  fresh();
+  document.querySelectorAll("textarea").forEach(grow);
+})();
+</script>
+</body>
+</html>
